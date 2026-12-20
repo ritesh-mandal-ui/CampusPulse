@@ -4,6 +4,8 @@ Flask-SQLAlchemy
 python-dotenv
 PyJWT
 psycopg2-binary
+SQLAlchemy<2.1
 bcrypt
 gunicorn
 resend
+scikit-learn

@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -337,10 +338,7 @@
                     <div class="application-stat-label">
                         Total Applications
                     </div>
-                    <div
-                        id="totalApplications"
-                        class="application-stat-value"
-                    >
+                    <div id="totalApplications" class="application-stat-value">
                         0
                     </div>
                 </div>
@@ -349,10 +347,7 @@
                     <div class="application-stat-label">
                         Applied
                     </div>
-                    <div
-                        id="appliedApplications"
-                        class="application-stat-value"
-                    >
+                    <div id="appliedApplications" class="application-stat-value">
                         0
                     </div>
                 </div>
@@ -361,10 +356,7 @@
                     <div class="application-stat-label">
                         Shortlisted
                     </div>
-                    <div
-                        id="shortlistedApplications"
-                        class="application-stat-value"
-                    >
+                    <div id="shortlistedApplications" class="application-stat-value">
                         0
                     </div>
                 </div>
@@ -373,10 +365,7 @@
                     <div class="application-stat-label">
                         Interview
                     </div>
-                    <div
-                        id="interviewApplications"
-                        class="application-stat-value"
-                    >
+                    <div id="interviewApplications" class="application-stat-value">
                         0
                     </div>
                 </div>
@@ -385,10 +374,7 @@
                     <div class="application-stat-label">
                         Selected
                     </div>
-                    <div
-                        id="selectedApplications"
-                        class="application-stat-value"
-                    >
+                    <div id="selectedApplications" class="application-stat-value">
                         0
                     </div>
                 </div>
@@ -409,10 +395,7 @@
                     </div>
 
                     <div class="applications-toolbar-right">
-                        <span
-                            id="applicationCount"
-                            class="application-count"
-                        >
+                        <span id="applicationCount" class="application-count">
                             0 applications
                         </span>
 
@@ -426,17 +409,11 @@
 
                 </div>
 
-                <div
-                    id="applicationsList"
-                    class="applications-list"
-                >
+                <div id="applicationsList" class="applications-list">
                     Loading applications...
                 </div>
 
-                <p
-                    id="applicationsMessage"
-                    class="message"
-                ></p>
+                <p id="applicationsMessage" class="message"></p>
 
             </section>
 
@@ -445,7 +422,7 @@
     </div>
 
     <script>
-        const API_BASE_URL = "https://campuspulse-backend-uzum.onrender.com";
+        const API_BASE_URL = "https://campuspulse-backend-uzom.onrender.com";
 
         const token = localStorage.getItem("token");
         const role = localStorage.getItem("role");
@@ -466,8 +443,7 @@
         document
             .getElementById("backButton")
             .addEventListener("click", function () {
-                window.location.href =
-                    "admin-dashboard.html";
+                window.location.href = "admin-dashboard.html";
             });
 
         document
@@ -482,6 +458,7 @@
                 renderApplications(this.value);
             });
 
+        // Display application timestamps in Indian Standard Time.
         function formatApplicationDateTime(value) {
             if (!value) {
                 return "Not specified";
@@ -499,8 +476,9 @@
                 year: "numeric",
                 hour: "numeric",
                 minute: "2-digit",
-                hour12: true
-            });
+                hour12: true,
+                timeZone: "Asia/Kolkata"
+            }) + " IST";
         }
 
         function formatStatusLabel(status) {
@@ -582,19 +560,13 @@
                 allApplications.filter(function (application) {
 
                     const studentName =
-                        String(
-                            application.student_name || ""
-                        ).toLowerCase();
+                        String(application.student_name || "").toLowerCase();
 
                     const jobTitle =
-                        String(
-                            application.job_title || ""
-                        ).toLowerCase();
+                        String(application.job_title || "").toLowerCase();
 
                     const companyName =
-                        String(
-                            application.company_name || ""
-                        ).toLowerCase();
+                        String(application.company_name || "").toLowerCase();
 
                     return (
                         studentName.includes(normalizedSearch) ||
@@ -642,11 +614,9 @@
                 const applicationCard =
                     document.createElement("div");
 
-                applicationCard.className =
-                    "application-card";
+                applicationCard.className = "application-card";
 
-                const status =
-                    application.status || "";
+                const status = application.status || "";
 
                 applicationCard.innerHTML = `
                     <div class="application-card-header">
@@ -654,8 +624,7 @@
                         <div>
                             <h3>
                                 ${escapeHtml(
-                                    application.job_title ||
-                                    "Unknown Job"
+                                    application.job_title || "Unknown Job"
                                 )}
                             </h3>
 
@@ -666,12 +635,8 @@
                             </span>
                         </div>
 
-                        <span
-                            class="status-badge ${getStatusClass(status)}"
-                        >
-                            ${escapeHtml(
-                                formatStatusLabel(status)
-                            )}
+                        <span class="status-badge ${getStatusClass(status)}">
+                            ${escapeHtml(formatStatusLabel(status))}
                         </span>
 
                     </div>
@@ -684,10 +649,7 @@
                             </span>
 
                             <span class="application-detail-value">
-                                ${escapeHtml(
-                                    application.student_name ||
-                                    "Unknown"
-                                )}
+                                ${escapeHtml(application.student_name || "Unknown")}
                             </span>
                         </div>
 
@@ -697,10 +659,7 @@
                             </span>
 
                             <span class="application-detail-value">
-                                ${escapeHtml(
-                                    application.company_name ||
-                                    "Unknown"
-                                )}
+                                ${escapeHtml(application.company_name || "Unknown")}
                             </span>
                         </div>
 
@@ -711,9 +670,7 @@
 
                             <span class="application-detail-value">
                                 ${escapeHtml(
-                                    formatApplicationDateTime(
-                                        application.applied_at
-                                    )
+                                    formatApplicationDateTime(application.applied_at)
                                 )}
                             </span>
                         </div>
@@ -724,9 +681,7 @@
                             </span>
 
                             <span class="application-detail-value">
-                                ${escapeHtml(
-                                    formatStatusLabel(status)
-                                )}
+                                ${escapeHtml(formatStatusLabel(status))}
                             </span>
                         </div>
 
@@ -738,38 +693,17 @@
 
                             <div class="application-status-field">
 
-                                <label
-                                    for="status-${application.application_id}"
-                                >
+                                <label for="status-${application.application_id}">
                                     Update Application Status
                                 </label>
 
-                                <select
-                                    id="status-${application.application_id}"
-                                >
-                                    <option value="APPLIED">
-                                        Applied
-                                    </option>
-
-                                    <option value="SHORTLISTED">
-                                        Shortlisted
-                                    </option>
-
-                                    <option value="INTERVIEW">
-                                        Interview
-                                    </option>
-
-                                    <option value="SELECTED">
-                                        Selected
-                                    </option>
-
-                                    <option value="REJECTED">
-                                        Rejected
-                                    </option>
-
-                                    <option value="WITHDRAWN">
-                                        Withdrawn
-                                    </option>
+                                <select id="status-${application.application_id}">
+                                    <option value="APPLIED">Applied</option>
+                                    <option value="SHORTLISTED">Shortlisted</option>
+                                    <option value="INTERVIEW">Interview</option>
+                                    <option value="SELECTED">Selected</option>
+                                    <option value="REJECTED">Rejected</option>
+                                    <option value="WITHDRAWN">Withdrawn</option>
                                 </select>
 
                             </div>
@@ -793,9 +727,7 @@
                     </div>
                 `;
 
-                applicationsList.appendChild(
-                    applicationCard
-                );
+                applicationsList.appendChild(applicationCard);
 
                 document.getElementById(
                     `status-${application.application_id}`
@@ -806,20 +738,13 @@
                 .querySelectorAll(".update-status-button")
                 .forEach(function (button) {
 
-                    button.addEventListener(
-                        "click",
-                        function () {
+                    button.addEventListener("click", function () {
 
-                            const applicationId =
-                                this.getAttribute(
-                                    "data-application-id"
-                                );
+                        const applicationId =
+                            this.getAttribute("data-application-id");
 
-                            updateApplicationStatus(
-                                applicationId
-                            );
-                        }
-                    );
+                        updateApplicationStatus(applicationId);
+                    });
                 });
         }
 
@@ -832,8 +757,7 @@
 
             applicationsMessage.textContent = "";
 
-            applicationsList.innerHTML =
-                "Loading applications...";
+            applicationsList.innerHTML = "Loading applications...";
 
             try {
                 const response = await fetch(
@@ -852,23 +776,17 @@
                     applicationsList.innerHTML = "";
 
                     applicationsMessage.textContent =
-                        data.error ||
-                        "Unable to load applications.";
+                        data.error || "Unable to load applications.";
 
                     return;
                 }
 
-                allApplications =
-                    data.applications || [];
+                allApplications = data.applications || [];
 
-                updateApplicationStats(
-                    allApplications
-                );
+                updateApplicationStats(allApplications);
 
                 renderApplications(
-                    document.getElementById(
-                        "applicationSearch"
-                    ).value
+                    document.getElementById("applicationSearch").value
                 );
 
             } catch (error) {
@@ -882,21 +800,16 @@
             }
         }
 
-        async function updateApplicationStatus(
-            applicationId
-        ) {
+        async function updateApplicationStatus(applicationId) {
             const status =
-                document.getElementById(
-                    `status-${applicationId}`
-                ).value;
+                document.getElementById(`status-${applicationId}`).value;
 
             const statusMessage =
                 document.getElementById(
                     `status-message-${applicationId}`
                 );
 
-            statusMessage.textContent =
-                "Updating status...";
+            statusMessage.textContent = "Updating status...";
 
             try {
                 const response = await fetch(
@@ -904,10 +817,8 @@
                     {
                         method: "PUT",
                         headers: {
-                            "Content-Type":
-                                "application/json",
-                            "Authorization":
-                                `Bearer ${token}`
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
                         },
                         body: JSON.stringify({
                             status: status
@@ -915,8 +826,7 @@
                     }
                 );
 
-                const data =
-                    await response.json();
+                const data = await response.json();
 
                 if (!response.ok) {
                     statusMessage.textContent =
@@ -942,3 +852,4 @@
 
 </body>
 </html>
+```

@@ -25,6 +25,7 @@ from routes.interviews import interviews_bp
 from routes.offers import offers_bp
 from routes.analytics import analytics_bp
 from routes.public import public_bp
+from routes.ai_recommendations import ai_bp
 
 
 def create_app():
@@ -44,6 +45,7 @@ def create_app():
     app.register_blueprint(offers_bp)
     app.register_blueprint(analytics_bp)
     app.register_blueprint(public_bp)
+    app.register_blueprint(ai_bp)
 
     @app.route("/")
     def home():

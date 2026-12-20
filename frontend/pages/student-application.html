@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -259,10 +260,7 @@
                 </div>
 
                 <div class="applications-actions">
-                    <button
-                        id="refreshButton"
-                        class="btn-primary"
-                    >
+                    <button id="refreshButton" class="btn-primary">
                         Refresh
                     </button>
                 </div>
@@ -275,10 +273,7 @@
                         Total Applications
                     </p>
 
-                    <h3
-                        id="totalApplications"
-                        class="summary-value"
-                    >
+                    <h3 id="totalApplications" class="summary-value">
                         0
                     </h3>
                 </div>
@@ -288,10 +283,7 @@
                         Applied
                     </p>
 
-                    <h3
-                        id="appliedApplications"
-                        class="summary-value"
-                    >
+                    <h3 id="appliedApplications" class="summary-value">
                         0
                     </h3>
                 </div>
@@ -301,10 +293,7 @@
                         Shortlisted
                     </p>
 
-                    <h3
-                        id="shortlistedApplications"
-                        class="summary-value"
-                    >
+                    <h3 id="shortlistedApplications" class="summary-value">
                         0
                     </h3>
                 </div>
@@ -314,36 +303,27 @@
                         Selected
                     </p>
 
-                    <h3
-                        id="selectedApplications"
-                        class="summary-value"
-                    >
+                    <h3 id="selectedApplications" class="summary-value">
                         0
                     </h3>
                 </div>
 
             </section>
 
-            <section
-                id="applicationsList"
-                class="applications-grid"
-            >
+            <section id="applicationsList" class="applications-grid">
                 <div class="loading-state">
                     Loading applications...
                 </div>
             </section>
 
-            <p
-                id="applicationsMessage"
-                class="message"
-            ></p>
+            <p id="applicationsMessage" class="message"></p>
 
         </main>
     </div>
 
     <script>
         const API_BASE_URL =
-            "https://campuspulse-backend-uzum.onrender.com";
+            "https://campuspulse-backend-uzom.onrender.com";
 
         const token =
             localStorage.getItem("token");
@@ -357,23 +337,17 @@
 
         document
             .getElementById("backButton")
-            .addEventListener(
-                "click",
-                function () {
-                    window.location.href =
-                        "student-dashboard.html";
-                }
-            );
+            .addEventListener("click", function () {
+                window.location.href = "student-dashboard.html";
+            });
 
         document
             .getElementById("refreshButton")
-            .addEventListener(
-                "click",
-                function () {
-                    loadApplications();
-                }
-            );
+            .addEventListener("click", function () {
+                loadApplications();
+            });
 
+        // Convert application timestamps into Indian Standard Time.
         function formatApplicationDateTime(value) {
             if (!value) {
                 return "Not specified";
@@ -382,20 +356,31 @@
             const date = new Date(value);
 
             if (isNaN(date.getTime())) {
-                return value;
+                return String(value);
             }
 
-            return date.toLocaleString(
-                "en-IN",
-                {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hour12: true
-                }
-            );
+            return date.toLocaleString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true,
+                timeZone: "Asia/Kolkata"
+            }) + " IST";
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) {
+                return "";
+            }
+
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
         }
 
         function formatApplicationStatus(status) {
@@ -406,12 +391,9 @@
             return status
                 .toLowerCase()
                 .replace(/_/g, " ")
-                .replace(
-                    /\b\w/g,
-                    function (letter) {
-                        return letter.toUpperCase();
-                    }
-                );
+                .replace(/\b\w/g, function (letter) {
+                    return letter.toUpperCase();
+                });
         }
 
         function getStatusClass(status) {
@@ -419,42 +401,29 @@
                 return "";
             }
 
-            const normalizedStatus =
-                status.toLowerCase();
+            const normalizedStatus = status.toLowerCase();
 
-            if (
-                normalizedStatus === "applied"
-            ) {
+            if (normalizedStatus === "applied") {
                 return "status-applied";
             }
 
-            if (
-                normalizedStatus === "shortlisted"
-            ) {
+            if (normalizedStatus === "shortlisted") {
                 return "status-shortlisted";
             }
 
-            if (
-                normalizedStatus === "interview"
-            ) {
+            if (normalizedStatus === "interview") {
                 return "status-interview";
             }
 
-            if (
-                normalizedStatus === "selected"
-            ) {
+            if (normalizedStatus === "selected") {
                 return "status-selected";
             }
 
-            if (
-                normalizedStatus === "rejected"
-            ) {
+            if (normalizedStatus === "rejected") {
                 return "status-rejected";
             }
 
-            if (
-                normalizedStatus === "withdrawn"
-            ) {
+            if (normalizedStatus === "withdrawn") {
                 return "status-withdrawn";
             }
 
@@ -462,41 +431,28 @@
         }
 
         function updateSummary(applications) {
-            const total =
-                applications.length;
+            const total = applications.length;
 
-            const applied =
-                applications.filter(
-                    function (application) {
-                        return (
-                            application.status &&
-                            application.status.toLowerCase() ===
-                            "applied"
-                        );
-                    }
-                ).length;
+            const applied = applications.filter(
+                function (application) {
+                    return application.status &&
+                        application.status.toLowerCase() === "applied";
+                }
+            ).length;
 
-            const shortlisted =
-                applications.filter(
-                    function (application) {
-                        return (
-                            application.status &&
-                            application.status.toLowerCase() ===
-                            "shortlisted"
-                        );
-                    }
-                ).length;
+            const shortlisted = applications.filter(
+                function (application) {
+                    return application.status &&
+                        application.status.toLowerCase() === "shortlisted";
+                }
+            ).length;
 
-            const selected =
-                applications.filter(
-                    function (application) {
-                        return (
-                            application.status &&
-                            application.status.toLowerCase() ===
-                            "selected"
-                        );
-                    }
-                ).length;
+            const selected = applications.filter(
+                function (application) {
+                    return application.status &&
+                        application.status.toLowerCase() === "selected";
+                }
+            ).length;
 
             document.getElementById(
                 "totalApplications"
@@ -512,228 +468,4 @@
 
             document.getElementById(
                 "selectedApplications"
-            ).textContent = selected;
-        }
-
-        async function loadApplications() {
-            const applicationsList =
-                document.getElementById(
-                    "applicationsList"
-                );
-
-            const applicationsMessage =
-                document.getElementById(
-                    "applicationsMessage"
-                );
-
-            applicationsMessage.textContent = "";
-
-            applicationsList.innerHTML = `
-                <div class="loading-state">
-                    Loading applications...
-                </div>
-            `;
-
-            try {
-                const response =
-                    await fetch(
-                        `${API_BASE_URL}/api/applications`,
-                        {
-                            method: "GET",
-                            headers: {
-                                "Authorization":
-                                    `Bearer ${token}`
-                            }
-                        }
-                    );
-
-                const data =
-                    await response.json();
-
-                if (!response.ok) {
-                    applicationsList.innerHTML = `
-                        <div class="empty-state">
-                            <h3>
-                                Unable to load applications
-                            </h3>
-
-                            <p>
-                                ${data.error ||
-                                "Please try again."}
-                            </p>
-                        </div>
-                    `;
-
-                    return;
-                }
-
-                const applications =
-                    data.applications || [];
-
-                updateSummary(applications);
-
-                if (applications.length === 0) {
-                    applicationsList.innerHTML = `
-                        <div class="empty-state">
-                            <h3>
-                                No Applications Yet
-                            </h3>
-
-                            <p>
-                                You have not applied
-                                to any jobs yet.
-                            </p>
-
-                            <button
-                                id="browseJobsButton"
-                                class="btn-primary"
-                            >
-                                Browse Jobs
-                            </button>
-                        </div>
-                    `;
-
-                    document
-                        .getElementById(
-                            "browseJobsButton"
-                        )
-                        .addEventListener(
-                            "click",
-                            function () {
-                                window.location.href =
-                                    "student-jobs.html";
-                            }
-                        );
-
-                    return;
-                }
-
-                applicationsList.innerHTML = "";
-
-                applications.forEach(
-                    function (application) {
-
-                        const applicationCard =
-                            document.createElement(
-                                "article"
-                            );
-
-                        applicationCard.className =
-                            "application-card";
-
-                        const statusText =
-                            formatApplicationStatus(
-                                application.status
-                            );
-
-                        const statusClass =
-                            getStatusClass(
-                                application.status
-                            );
-
-                        applicationCard.innerHTML = `
-                            <div class="application-header">
-
-                                <div>
-                                    <h3
-                                        class="application-title"
-                                    >
-                                        ${application.job_title ||
-                                        "Unknown Job"}
-                                    </h3>
-
-                                    <p
-                                        class="application-company"
-                                    >
-                                        ${application.company_name ||
-                                        "Unknown Company"}
-                                    </p>
-                                </div>
-
-                                <span
-                                    class="status-badge ${statusClass}"
-                                >
-                                    ${statusText}
-                                </span>
-
-                            </div>
-
-                            <div class="application-details">
-
-                                <div class="detail-item">
-                                    <span
-                                        class="detail-label"
-                                    >
-                                        Application ID
-                                    </span>
-
-                                    <span
-                                        class="detail-value"
-                                    >
-                                        #${application.application_id}
-                                    </span>
-                                </div>
-
-                                <div class="detail-item">
-                                    <span
-                                        class="detail-label"
-                                    >
-                                        Applied At
-                                    </span>
-
-                                    <span
-                                        class="detail-value"
-                                    >
-                                        ${formatApplicationDateTime(
-                                            application.applied_at
-                                        )}
-                                    </span>
-                                </div>
-
-                            </div>
-                        `;
-
-                        applicationsList.appendChild(
-                            applicationCard
-                        );
-                    }
-                );
-
-            } catch (error) {
-
-                applicationsList.innerHTML = `
-                    <div class="empty-state">
-                        <h3>
-                            Backend Connection Error
-                        </h3>
-
-                        <p>
-                            Unable to connect to
-                            CampusPulse backend.
-                        </p>
-
-                        <button
-                            id="retryButton"
-                            class="btn-primary"
-                        >
-                            Try Again
-                        </button>
-                    </div>
-                `;
-
-                document
-                    .getElementById("retryButton")
-                    .addEventListener(
-                        "click",
-                        function () {
-                            loadApplications();
-                        }
-                    );
-            }
-        }
-
-        loadApplications();
-    </script>
-
-</body>
-</html>
+            ).text

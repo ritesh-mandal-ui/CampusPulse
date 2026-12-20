@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -94,7 +94,7 @@
 
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 16px;
             margin-bottom: 24px;
         }
@@ -217,6 +217,52 @@
             color: #b45309;
         }
 
+        .status-declined {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .offer-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .offer-action-button {
+            flex: 1;
+            padding: 11px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .offer-action-button:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .offer-action-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .accept-button {
+            background: #047857;
+            color: #ffffff;
+        }
+
+        .decline-button {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        .response-time {
+            color: #047857;
+            font-weight: 600;
+        }
+
         .detail-list {
             display: flex;
             flex-direction: column;
@@ -277,7 +323,7 @@
 
         @media (max-width: 900px) {
             .stats-grid {
-                grid-template-columns: 1fr 1fr 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
             .offers-grid {
@@ -367,6 +413,11 @@
                     <p id="pendingOffers" class="stat-value">0</p>
                 </div>
 
+                <div class="stat-card">
+                    <p class="stat-label">Declined</p>
+                    <p id="declinedOffers" class="stat-value">0</p>
+                </div>
+
             </section>
 
             <section class="offers-section">
@@ -409,8 +460,7 @@
         document
             .getElementById("backButton")
             .addEventListener("click", function () {
-                window.location.href =
-                    "student-dashboard.html";
+                window.location.href = "student-dashboard.html";
             });
 
         document
@@ -419,73 +469,207 @@
                 loadOffers();
             });
 
+        // Format offer date without shifting date-only values.
         function formatOfferDate(value) {
             if (!value) {
                 return "Not specified";
             }
 
-            const date = new Date(value);
+            const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+            const date = isDateOnly
+                ? new Date(value + "T00:00:00")
+                : new Date(value);
 
             if (isNaN(date.getTime())) {
                 return value;
             }
 
-            return date.toLocaleDateString("en-IN", {
+            const options = {
                 day: "2-digit",
                 month: "short",
                 year: "numeric"
-            });
+            };
+
+            if (!isDateOnly) {
+                options.timeZone = "Asia/Kolkata";
+            }
+
+            return date.toLocaleDateString("en-IN", options);
+        }
+
+        // Format response timestamp in Indian Standard Time.
+        function formatResponseDate(value) {
+            if (!value) {
+                return "Not responded yet";
+            }
+
+            const date = new Date(value);
+
+            if (isNaN(date.getTime())) {
+                return "Not available";
+            }
+
+            return date.toLocaleString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+                timeZone: "Asia/Kolkata"
+            }) + " IST";
+        }
+
+        // Convert backend ACTIVE status to student-facing PENDING.
+        function normalizeOfferStatus(status) {
+            const normalized = (status || "")
+                .trim()
+                .toUpperCase();
+
+            if (normalized === "ACTIVE" || normalized === "PENDING") {
+                return "PENDING";
+            }
+
+            return normalized;
         }
 
         function formatOfferStatus(status) {
-            if (!status) {
-                return "Pending";
-            }
+            const normalized = normalizeOfferStatus(status);
 
-            return status
-                .toLowerCase()
-                .replace(/_/g, " ")
-                .replace(/\b\w/g, function (letter) {
-                    return letter.toUpperCase();
-                });
+            const labels = {
+                PENDING: "Pending",
+                ACCEPTED: "Accepted",
+                DECLINED: "Declined"
+            };
+
+            return labels[normalized] || normalized || "Pending";
         }
 
         function getStatusClass(status) {
-            const normalized =
-                (status || "").toLowerCase();
+            const classes = {
+                PENDING: "status-pending",
+                ACCEPTED: "status-accepted",
+                DECLINED: "status-declined"
+            };
 
-            if (normalized.includes("accept")) {
-                return "status-accepted";
-            }
-
-            if (normalized.includes("pending")) {
-                return "status-pending";
-            }
-
-            return "";
+            return classes[normalizeOfferStatus(status)] || "";
         }
 
+        // Student accepts or declines an offer.
+        async function respondToOffer(offerId, status, button) {
+            const action = status === "ACCEPTED" ? "accept" : "decline";
+
+            const confirmed = window.confirm(
+                `Are you sure you want to ${action} this placement offer? This action cannot be changed later.`
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            const card = button.closest(".offer-card");
+            const buttons = card.querySelectorAll(".offer-action-button");
+
+            buttons.forEach(function (item) {
+                item.disabled = true;
+            });
+
+            button.textContent = "Submitting...";
+
+            try {
+                const response = await fetch(
+                    `${API_BASE_URL}/api/offers/${offerId}/respond`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Authorization": `Bearer ${token}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            status: status
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error ||
+                        data.message ||
+                        "Unable to submit your response."
+                    );
+                }
+
+                await loadOffers();
+
+                document.getElementById("offersMessage").textContent =
+                    "Your response was submitted successfully.";
+
+            } catch (error) {
+                alert(error.message || "Unable to submit your response.");
+
+                buttons.forEach(function (item) {
+                    item.disabled = false;
+                });
+
+                button.textContent = status === "ACCEPTED"
+                    ? "Accept Offer"
+                    : "Decline Offer";
+            }
+        }
+
+        // Create individual offer card.
         function createOfferCard(offer) {
-
-            const card =
-                document.createElement("div");
-
+            const card = document.createElement("div");
             card.className = "offer-card";
 
-            const status =
-                formatOfferStatus(offer.offer_status);
+            const status = formatOfferStatus(offer.offer_status);
+            const statusClass = getStatusClass(offer.offer_status);
+            const normalizedStatus = normalizeOfferStatus(
+                offer.offer_status
+            );
 
-            const statusClass =
-                getStatusClass(offer.offer_status);
+            const salary = offer.salary_lpa != null
+                ? `${offer.salary_lpa} LPA`
+                : "Not specified";
 
-            const salary =
-                offer.salary_lpa != null
-                    ? `${offer.salary_lpa} LPA`
-                    : "Not specified";
+            const responseTime = offer.responded_at
+                ? `
+                    <div class="detail-row">
+                        <span class="detail-label">Responded At</span>
+                        <span class="detail-value response-time">
+                            ${formatResponseDate(offer.responded_at)}
+                        </span>
+                    </div>
+                `
+                : "";
+
+            const actionButtons = normalizedStatus === "PENDING"
+                ? `
+                    <div class="offer-actions">
+                        <button
+                            type="button"
+                            class="offer-action-button accept-button"
+                            data-status="ACCEPTED"
+                        >
+                            Accept Offer
+                        </button>
+
+                        <button
+                            type="button"
+                            class="offer-action-button decline-button"
+                            data-status="DECLINED"
+                        >
+                            Decline Offer
+                        </button>
+                    </div>
+                `
+                : "";
 
             card.innerHTML = `
                 <div class="offer-top">
-
                     <div>
                         <h4 class="offer-title">
                             Offer #${offer.offer_id}
@@ -499,56 +683,57 @@
                     <span class="status-badge ${statusClass}">
                         ${status}
                     </span>
-
                 </div>
 
                 <div class="detail-list">
 
                     <div class="detail-row">
-                        <span class="detail-label">
-                            Salary
-                        </span>
-
+                        <span class="detail-label">Salary</span>
                         <span class="detail-value salary-value">
                             ${salary}
                         </span>
                     </div>
 
                     <div class="detail-row">
-                        <span class="detail-label">
-                            Offer Date
-                        </span>
-
+                        <span class="detail-label">Offer Date</span>
                         <span class="detail-value">
-                            ${formatOfferDate(
-                                offer.offer_date
-                            )}
+                            ${formatOfferDate(offer.offer_date)}
                         </span>
                     </div>
 
                     <div class="detail-row">
-                        <span class="detail-label">
-                            Status
-                        </span>
-
+                        <span class="detail-label">Status</span>
                         <span class="detail-value">
                             ${status}
                         </span>
                     </div>
 
+                    ${responseTime}
+
                 </div>
+
+                ${actionButtons}
             `;
+
+            card.querySelectorAll(".offer-action-button").forEach(
+                function (button) {
+                    button.addEventListener("click", function () {
+                        respondToOffer(
+                            offer.offer_id,
+                            button.dataset.status,
+                            button
+                        );
+                    });
+                }
+            );
 
             return card;
         }
 
+        // Fetch and display student's offers.
         async function loadOffers() {
-
-            const offersList =
-                document.getElementById("offersList");
-
-            const offersMessage =
-                document.getElementById("offersMessage");
+            const offersList = document.getElementById("offersList");
+            const offersMessage = document.getElementById("offersMessage");
 
             offersMessage.textContent = "";
 
@@ -559,24 +744,19 @@
             `;
 
             try {
-
-                const response =
-                    await fetch(
-                        `${API_BASE_URL}/api/offers`,
-                        {
-                            method: "GET",
-                            headers: {
-                                "Authorization":
-                                    `Bearer ${token}`
-                            }
+                const response = await fetch(
+                    `${API_BASE_URL}/api/offers`,
+                    {
+                        method: "GET",
+                        headers: {
+                            "Authorization": `Bearer ${token}`
                         }
-                    );
+                    }
+                );
 
-                const data =
-                    await response.json();
+                const data = await response.json();
 
                 if (!response.ok) {
-
                     offersList.innerHTML = `
                         <div class="empty-state error-message">
                             Unable to load offers.
@@ -584,57 +764,52 @@
                     `;
 
                     offersMessage.textContent =
-                        data.error ||
-                        "Unable to load offers.";
+                        data.error || "Unable to load offers.";
 
                     return;
                 }
 
-                const offers =
-                    data.offers || [];
+                const offers = data.offers || [];
 
-                document.getElementById(
-                    "totalOffers"
-                ).textContent =
+                // Total offers.
+                document.getElementById("totalOffers").textContent =
                     offers.length;
 
-                const accepted =
-                    offers.filter(function (offer) {
-                        return (
-                            offer.offer_status || ""
-                        )
-                            .toLowerCase()
-                            .includes("accept");
-                    }).length;
+                // Accepted offers.
+                const accepted = offers.filter(function (offer) {
+                    return normalizeOfferStatus(
+                        offer.offer_status
+                    ) === "ACCEPTED";
+                }).length;
 
-                const pending =
-                    offers.filter(function (offer) {
-                        const status =
-                            (
-                                offer.offer_status || ""
-                            ).toLowerCase();
+                // Pending offers.
+                const pending = offers.filter(function (offer) {
+                    return normalizeOfferStatus(
+                        offer.offer_status
+                    ) === "PENDING";
+                }).length;
 
-                        return (
-                            status.includes("pending") ||
-                            !status
-                        );
-                    }).length;
+                // Declined offers.
+                const declined = offers.filter(function (offer) {
+                    return normalizeOfferStatus(
+                        offer.offer_status
+                    ) === "DECLINED";
+                }).length;
 
-                document.getElementById(
-                    "acceptedOffers"
-                ).textContent =
+                document.getElementById("acceptedOffers").textContent =
                     accepted;
 
-                document.getElementById(
-                    "pendingOffers"
-                ).textContent =
+                document.getElementById("pendingOffers").textContent =
                     pending;
 
-                if (offers.length === 0) {
+                document.getElementById("declinedOffers").textContent =
+                    declined;
 
+                // Empty state.
+                if (offers.length === 0) {
                     offersList.innerHTML = `
                         <div class="empty-state">
-                            <div class="empty-icon">??</div>
+                            <div class="empty-icon">📄</div>
 
                             <strong>
                                 No Placement Offers Yet
@@ -650,22 +825,19 @@
                     return;
                 }
 
-                const grid =
-                    document.createElement("div");
-
-                grid.className =
-                    "offers-grid";
+                // Render offer cards.
+                const grid = document.createElement("div");
+                grid.className = "offers-grid";
 
                 offers.forEach(function (offer) {
-                    grid.appendChild(
-                        createOfferCard(offer)
-                    );
+                    grid.appendChild(createOfferCard(offer));
                 });
 
                 offersList.innerHTML = "";
                 offersList.appendChild(grid);
 
             } catch (error) {
+                console.error("Load offers error:", error);
 
                 offersList.innerHTML = `
                     <div class="empty-state error-message">
@@ -678,6 +850,7 @@
             }
         }
 
+        // Initial load.
         loadOffers();
     </script>
 

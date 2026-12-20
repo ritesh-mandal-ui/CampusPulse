@@ -1,4 +1,5 @@
-from datetime import date, datetime
+
+from datetime import date, datetime, timezone
 
 from flask import Blueprint, request
 
@@ -54,7 +55,11 @@ def get_offers(payload):
                 "application_id": offer.application_id,
                 "salary_lpa": float(offer.salary_lpa),
                 "offer_date": offer.offer_date.isoformat(),
-                "offer_status": offer.offer_status
+                "offer_status": offer.offer_status,
+                "responded_at": (
+                    offer.responded_at.isoformat()
+                    if offer.responded_at else None
+                )
             }
             for offer in offers
         ]
@@ -82,11 +87,9 @@ def create_offer(payload):
         }, 400
 
     if offer_status not in ["ACTIVE", "ACCEPTED", "DECLINED"]:
-        return {
-            "error": "Invalid offer status"
-        }, 400
+        return {"error": "Invalid offer status"}, 400
 
-    application = Application.query.get(application_id)
+    application = db.session.get(Application, application_id)
 
     if not application:
         return {"error": "Application not found"}, 404
@@ -134,5 +137,76 @@ def create_offer(payload):
         "application_id": offer.application_id,
         "salary_lpa": float(offer.salary_lpa),
         "offer_date": offer.offer_date.isoformat(),
-        "offer_status": offer.offer_status
+        "offer_status": offer.offer_status,
+        "responded_at": None
     }, 201
+
+
+@offers_bp.route("/<int:offer_id>/respond", methods=["PUT"])
+@token_required
+def respond_to_offer(payload, offer_id):
+
+    if payload["role"] != "STUDENT":
+        return {
+            "error": "Only students can respond to offers"
+        }, 403
+
+    data = request.get_json(silent=True)
+
+    if not data:
+        return {"error": "Request body is required"}, 400
+
+    response_status = str(
+        data.get("status", "")
+    ).strip().upper()
+
+    if response_status not in ["ACCEPTED", "DECLINED"]:
+        return {
+            "error": "Status must be ACCEPTED or DECLINED"
+        }, 400
+
+    from models.student import Student
+
+    student = Student.query.filter_by(
+        user_id=payload["user_id"]
+    ).first()
+
+    if not student:
+        return {"error": "Student profile not found"}, 404
+
+    offer = Offer.query.filter_by(
+        offer_id=offer_id
+    ).with_for_update().first()
+
+    if not offer:
+        return {"error": "Offer not found"}, 404
+
+    application = db.session.get(
+        Application,
+        offer.application_id
+    )
+
+    if not application or application.student_id != student.student_id:
+        return {"error": "You are not authorized to respond to this offer"}, 403
+
+    if offer.offer_status != "ACTIVE":
+        return {
+            "error": "You have already responded to this offer or it is no longer active"
+        }, 409
+
+    offer.offer_status = response_status
+    offer.responded_at = datetime.now(timezone.utc)
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return {"error": "Unable to save your response"}, 500
+
+    return {
+        "message": "Offer response submitted successfully",
+        "offer_id": offer.offer_id,
+        "application_id": offer.application_id,
+        "offer_status": offer.offer_status,
+        "responded_at": offer.responded_at.isoformat()
+    }, 200

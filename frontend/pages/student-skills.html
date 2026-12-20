@@ -1,9 +1,13 @@
+﻿
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>CampusPulse - Student Skills</title>
+
     <link rel="stylesheet" href="../css/style.css">
 
     <style>
@@ -45,13 +49,26 @@
 
         .add-skill-grid {
             display: grid;
-            grid-template-columns: 1.5fr 1fr auto;
+            grid-template-columns: 1.5fr 1.5fr 1fr auto;
             gap: 15px;
             align-items: end;
         }
 
         .add-skill-grid .form-group {
             margin-bottom: 0;
+            min-width: 0;
+        }
+
+        .add-skill-grid input,
+        .add-skill-grid select {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .custom-skill-hint {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 7px;
         }
 
         .add-skill-action button {
@@ -90,6 +107,7 @@
         .skill-name {
             font-size: 17px;
             font-weight: 600;
+            overflow-wrap: anywhere;
         }
 
         .proficiency-badge {
@@ -160,6 +178,12 @@
             opacity: 0.7;
         }
 
+        @media (max-width: 900px) {
+            .add-skill-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
         @media (max-width: 700px) {
             .add-skill-grid {
                 grid-template-columns: 1fr;
@@ -185,14 +209,20 @@
 <div class="dashboard-container">
 
     <header class="dashboard-header">
+
         <div>
             <h1>CampusPulse</h1>
             <p>Student Skills</p>
         </div>
 
-        <button id="backButton" class="btn-primary">
+        <button
+            id="backButton"
+            class="btn-primary"
+            type="button"
+        >
             Back to Dashboard
         </button>
+
     </header>
 
     <main class="dashboard-content">
@@ -202,45 +232,79 @@
             <div class="skills-hero">
 
                 <div class="skills-hero-content">
+
                     <h2>My Skills</h2>
+
                     <p>
                         Build your professional profile by adding the skills you have learned.
                     </p>
+
                 </div>
 
                 <div class="skills-count">
+
                     <strong id="skillsCount">0</strong>
+
                     <span>Skills Added</span>
+
                 </div>
 
             </div>
 
         </section>
 
+
         <section class="dashboard-card">
 
             <h3>Add a Skill</h3>
 
             <p>
-                Select a skill and tell us your current proficiency level.
+                Select an existing skill or enter your own skill and choose your proficiency level.
             </p>
 
             <div class="add-skill-grid">
 
+                <!-- Existing skills dropdown -->
                 <div class="form-group">
 
                     <label for="skillId">
-                        Skill
+                        Select Existing Skill
                     </label>
 
                     <select id="skillId">
+
                         <option value="">
                             Loading skills...
                         </option>
+
                     </select>
 
                 </div>
 
+
+                <!-- Custom skill input -->
+                <div class="form-group">
+
+                    <label for="customSkillName">
+                        Or Enter Custom Skill
+                    </label>
+
+                    <input
+                        type="text"
+                        id="customSkillName"
+                        placeholder="e.g. Tableau, NLP, React"
+                        maxlength="100"
+                        autocomplete="off"
+                    >
+
+                    <p class="custom-skill-hint">
+                        Enter a skill if it is not available in the dropdown.
+                    </p>
+
+                </div>
+
+
+                <!-- Proficiency -->
                 <div class="form-group">
 
                     <label for="proficiency">
@@ -269,11 +333,14 @@
 
                 </div>
 
+
+                <!-- Add button -->
                 <div class="add-skill-action">
 
                     <button
                         id="addSkillButton"
                         class="btn-primary"
+                        type="button"
                     >
                         Add Skill
                     </button>
@@ -285,20 +352,31 @@
             <div
                 id="addSkillMessage"
                 class="message skills-status"
+                role="status"
+                aria-live="polite"
             ></div>
 
         </section>
 
+
         <section class="dashboard-card">
 
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap;">
+            <div style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 15px;
+                flex-wrap: wrap;
+            ">
 
                 <div>
+
                     <h3>Skills Overview</h3>
 
                     <p>
                         Your current technical and professional skills.
                     </p>
+
                 </div>
 
                 <button
@@ -312,14 +390,18 @@
             </div>
 
             <div id="skillsList">
+
                 <div class="loading-state">
                     Loading your skills...
                 </div>
+
             </div>
 
             <p
                 id="skillsMessage"
                 class="message skills-status"
+                role="status"
+                aria-live="polite"
             ></p>
 
         </section>
@@ -327,6 +409,7 @@
     </main>
 
 </div>
+
 
 <script>
 
@@ -349,49 +432,34 @@ if (!token || role !== "STUDENT") {
 
 
 const backButton =
-    document.getElementById(
-        "backButton"
-    );
+    document.getElementById("backButton");
 
 const skillSelect =
-    document.getElementById(
-        "skillId"
-    );
+    document.getElementById("skillId");
+
+const customSkillInput =
+    document.getElementById("customSkillName");
 
 const proficiencySelect =
-    document.getElementById(
-        "proficiency"
-    );
+    document.getElementById("proficiency");
 
 const addSkillButton =
-    document.getElementById(
-        "addSkillButton"
-    );
+    document.getElementById("addSkillButton");
 
 const addSkillMessage =
-    document.getElementById(
-        "addSkillMessage"
-    );
+    document.getElementById("addSkillMessage");
 
 const skillsList =
-    document.getElementById(
-        "skillsList"
-    );
+    document.getElementById("skillsList");
 
 const skillsMessage =
-    document.getElementById(
-        "skillsMessage"
-    );
+    document.getElementById("skillsMessage");
 
 const skillsCount =
-    document.getElementById(
-        "skillsCount"
-    );
+    document.getElementById("skillsCount");
 
 const refreshSkillsButton =
-    document.getElementById(
-        "refreshSkillsButton"
-    );
+    document.getElementById("refreshSkillsButton");
 
 
 function clearMessages() {
@@ -402,6 +470,7 @@ function clearMessages() {
 }
 
 
+// Back button
 backButton.addEventListener(
     "click",
     function () {
@@ -413,6 +482,7 @@ backButton.addEventListener(
 );
 
 
+// Load predefined skills
 async function loadAvailableSkills() {
 
     skillSelect.innerHTML =
@@ -458,7 +528,7 @@ async function loadAvailableSkills() {
         ) {
 
             skillSelect.innerHTML =
-                "<option value=''>No skills available</option>";
+                "<option value=''>No predefined skills available</option>";
 
             return;
 
@@ -468,9 +538,7 @@ async function loadAvailableSkills() {
             function (skill) {
 
                 const option =
-                    document.createElement(
-                        "option"
-                    );
+                    document.createElement("option");
 
                 option.value =
                     skill.skill_id;
@@ -478,15 +546,18 @@ async function loadAvailableSkills() {
                 option.textContent =
                     skill.skill_name;
 
-                skillSelect.appendChild(
-                    option
-                );
+                skillSelect.appendChild(option);
 
             }
         );
 
     }
     catch (error) {
+
+        console.error(
+            "Load available skills error:",
+            error
+        );
 
         skillSelect.innerHTML =
             "<option value=''>Unable to load skills</option>";
@@ -499,9 +570,8 @@ async function loadAvailableSkills() {
 }
 
 
-function getProficiencyClass(
-    proficiency
-) {
+// Get proficiency CSS class
+function getProficiencyClass(proficiency) {
 
     if (!proficiency) {
         return "";
@@ -509,64 +579,88 @@ function getProficiencyClass(
 
     return proficiency
         .toLowerCase()
-        .replace(
-            " ",
-            "-"
-        );
+        .replace(" ", "-");
 
 }
 
 
+// Create skill card safely
 function createSkillCard(skill) {
 
     const card =
-        document.createElement(
-            "div"
-        );
+        document.createElement("div");
 
     card.className =
         "skill-card";
 
-    const proficiency =
-        skill.proficiency ||
-        "Not specified";
+    const header =
+        document.createElement("div");
+
+    header.className =
+        "skill-card-header";
+
+
+    const skillName =
+        document.createElement("span");
+
+    skillName.className =
+        "skill-name";
+
+    skillName.textContent =
+        skill.skill_name || "Unnamed Skill";
+
+
+    const proficiencyBadge =
+        document.createElement("span");
+
+    proficiencyBadge.className =
+        "proficiency-badge";
+
+    proficiencyBadge.textContent =
+        skill.proficiency || "Not specified";
+
+
+    header.appendChild(skillName);
+    header.appendChild(proficiencyBadge);
+
+    card.appendChild(header);
+
 
     const proficiencyClass =
-        getProficiencyClass(
-            skill.proficiency
-        );
+        getProficiencyClass(skill.proficiency);
 
-    card.innerHTML = `
-
-        <div class="skill-card-header">
-
-            <span class="skill-name">
-                ${skill.skill_name}
-            </span>
-
-            <span class="proficiency-badge">
-                ${proficiency}
-            </span>
-
-        </div>
-
-        ${
+    if (
+        ["beginner", "intermediate", "advanced"].includes(
             proficiencyClass
-                ? `
-                    <div class="proficiency-track">
-                        <div class="proficiency-fill ${proficiencyClass}"></div>
-                    </div>
-                `
-                : ""
-        }
+        )
+    ) {
 
-    `;
+        const track =
+            document.createElement("div");
+
+        track.className =
+            "proficiency-track";
+
+
+        const fill =
+            document.createElement("div");
+
+        fill.className =
+            `proficiency-fill ${proficiencyClass}`;
+
+
+        track.appendChild(fill);
+
+        card.appendChild(track);
+
+    }
 
     return card;
 
 }
 
 
+// Load student skills
 async function loadSkills() {
 
     skillsMessage.textContent = "";
@@ -616,6 +710,7 @@ async function loadSkills() {
         skillsCount.textContent =
             skills.length;
 
+
         if (skills.length === 0) {
 
             skillsList.innerHTML = `
@@ -623,7 +718,7 @@ async function loadSkills() {
                 <div class="empty-skills">
 
                     <div class="empty-skills-icon">
-                        ???
+                        💡
                     </div>
 
                     <strong>
@@ -642,13 +737,13 @@ async function loadSkills() {
 
         }
 
+
         const grid =
-            document.createElement(
-                "div"
-            );
+            document.createElement("div");
 
         grid.className =
             "skills-list";
+
 
         skills.forEach(
             function (skill) {
@@ -660,14 +755,18 @@ async function loadSkills() {
             }
         );
 
+
         skillsList.innerHTML = "";
 
-        skillsList.appendChild(
-            grid
-        );
+        skillsList.appendChild(grid);
 
     }
     catch (error) {
+
+        console.error(
+            "Load student skills error:",
+            error
+        );
 
         skillsList.innerHTML = "";
 
@@ -682,27 +781,47 @@ async function loadSkills() {
 }
 
 
+// Add skill
 addSkillButton.addEventListener(
     "click",
     async function () {
 
         clearMessages();
 
+
         const skillId =
             skillSelect.value;
+
+        const customSkillName =
+            customSkillInput.value.trim();
 
         const proficiency =
             proficiencySelect.value;
 
-        if (!skillId) {
+
+        // Validate skill
+        if (!skillId && !customSkillName) {
 
             addSkillMessage.textContent =
-                "Please select a skill.";
+                "Please select a skill or enter a custom skill.";
 
             return;
 
         }
 
+
+        // Validate custom skill
+        if (customSkillName.length > 100) {
+
+            addSkillMessage.textContent =
+                "Skill name cannot exceed 100 characters.";
+
+            return;
+
+        }
+
+
+        // Validate proficiency
         if (!proficiency) {
 
             addSkillMessage.textContent =
@@ -712,11 +831,33 @@ addSkillButton.addEventListener(
 
         }
 
-        addSkillButton.disabled =
-            true;
+
+        // Prepare request
+        const requestBody = {
+            proficiency: proficiency
+        };
+
+
+        // Custom skill gets priority
+        if (customSkillName) {
+
+            requestBody.skill_name =
+                customSkillName;
+
+        }
+        else {
+
+            requestBody.skill_id =
+                Number(skillId);
+
+        }
+
+
+        addSkillButton.disabled = true;
 
         addSkillButton.textContent =
             "Adding...";
+
 
         try {
 
@@ -735,18 +876,14 @@ addSkillButton.addEventListener(
                         },
 
                         body:
-                            JSON.stringify({
-                                skill_id:
-                                    Number(skillId),
-
-                                proficiency:
-                                    proficiency
-                            })
+                            JSON.stringify(requestBody)
                     }
                 );
 
+
             const data =
                 await response.json();
+
 
             if (!response.ok) {
 
@@ -758,19 +895,31 @@ addSkillButton.addEventListener(
 
             }
 
+
             addSkillMessage.textContent =
                 "Skill added successfully.";
 
-            skillSelect.value =
-                "";
 
-            proficiencySelect.value =
-                "";
+            // Reset form
+            skillSelect.value = "";
+
+            customSkillInput.value = "";
+
+            proficiencySelect.value = "";
+
+
+            // Refresh skills
+            await loadAvailableSkills();
 
             await loadSkills();
 
         }
         catch (error) {
+
+            console.error(
+                "Add skill error:",
+                error
+            );
 
             addSkillMessage.textContent =
                 "Unable to connect to CampusPulse backend.";
@@ -778,8 +927,7 @@ addSkillButton.addEventListener(
         }
         finally {
 
-            addSkillButton.disabled =
-                false;
+            addSkillButton.disabled = false;
 
             addSkillButton.textContent =
                 "Add Skill";
@@ -790,22 +938,21 @@ addSkillButton.addEventListener(
 );
 
 
+// Refresh skills
 refreshSkillsButton.addEventListener(
     "click",
     async function () {
 
         clearMessages();
 
-        refreshSkillsButton.disabled =
-            true;
+        refreshSkillsButton.disabled = true;
 
         refreshSkillsButton.textContent =
             "Refreshing...";
 
         await loadSkills();
 
-        refreshSkillsButton.disabled =
-            false;
+        refreshSkillsButton.disabled = false;
 
         refreshSkillsButton.textContent =
             "Refresh";
@@ -814,7 +961,9 @@ refreshSkillsButton.addEventListener(
 );
 
 
+// Initial page load
 loadAvailableSkills();
+
 loadSkills();
 
 </script>

@@ -1,8 +1,11 @@
+
 import os
 import uuid
 from datetime import datetime, timezone
 
 from flask import Blueprint, request, send_file
+
+from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models.student import Student
@@ -24,7 +27,9 @@ MAX_RESUME_SIZE = 5 * 1024 * 1024
 @students_bp.route("/profile", methods=["GET"])
 @token_required
 def profile(payload):
-    student = Student.query.filter_by(user_id=payload["user_id"]).first()
+    student = Student.query.filter_by(
+        user_id=payload["user_id"]
+    ).first()
 
     if not student:
         return {"error": "Student profile not found"}, 404
@@ -306,7 +311,9 @@ def get_available_skills(payload):
 @students_bp.route("/skills", methods=["GET"])
 @token_required
 def get_skills(payload):
-    student = Student.query.filter_by(user_id=payload["user_id"]).first()
+    student = Student.query.filter_by(
+        user_id=payload["user_id"]
+    ).first()
 
     if not student:
         return {"error": "Student profile not found"}, 404
@@ -339,7 +346,9 @@ def add_skill(payload):
     if payload["role"] != "STUDENT":
         return {"error": "Only students can add skills"}, 403
 
-    student = Student.query.filter_by(user_id=payload["user_id"]).first()
+    student = Student.query.filter_by(
+        user_id=payload["user_id"]
+    ).first()
 
     if not student:
         return {"error": "Student profile not found"}, 404
@@ -350,32 +359,83 @@ def add_skill(payload):
         return {"error": "Request body is required"}, 400
 
     skill_id = data.get("skill_id")
+    skill_name = data.get("skill_name")
     proficiency = data.get("proficiency")
 
-    if not skill_id:
-        return {"error": "skill_id is required"}, 400
+    allowed_proficiency = [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+    ]
 
-    skill = Skill.query.get(skill_id)
+    if proficiency not in allowed_proficiency:
+        return {
+            "error": "Please select a valid proficiency level"
+        }, 400
 
-    if not skill:
-        return {"error": "Skill not found"}, 404
+    # Existing dropdown skill
+    if skill_id:
+        try:
+            skill_id = int(skill_id)
+        except (TypeError, ValueError):
+            return {"error": "Invalid skill ID"}, 400
+
+        skill = db.session.get(Skill, skill_id)
+
+        if not skill:
+            return {"error": "Skill not found"}, 404
+
+    # Custom skill
+    elif isinstance(skill_name, str):
+        skill_name = " ".join(skill_name.strip().split())
+
+        if not skill_name:
+            return {"error": "Skill name is required"}, 400
+
+        if len(skill_name) > 100:
+            return {
+                "error": "Skill name cannot exceed 100 characters"
+            }, 400
+
+        skill = Skill.query.filter(
+            db.func.lower(Skill.skill_name) == skill_name.lower()
+        ).first()
+
+        if not skill:
+            skill = Skill(skill_name=skill_name)
+            db.session.add(skill)
+            db.session.flush()
+
+    else:
+        return {
+            "error": "Please select an existing skill or enter a custom skill"
+        }, 400
 
     existing_skill = StudentSkill.query.filter_by(
         student_id=student.student_id,
-        skill_id=skill_id
+        skill_id=skill.skill_id
     ).first()
 
     if existing_skill:
+        db.session.rollback()
         return {"error": "Skill already added"}, 409
 
     student_skill = StudentSkill(
         student_id=student.student_id,
-        skill_id=skill_id,
+        skill_id=skill.skill_id,
         proficiency=proficiency
     )
 
     db.session.add(student_skill)
-    db.session.commit()
+
+    try:
+        db.session.commit()
+
+    except IntegrityError:
+        db.session.rollback()
+        return {
+            "error": "This skill is already added or could not be saved"
+        }, 409
 
     return {
         "message": "Skill added successfully",
